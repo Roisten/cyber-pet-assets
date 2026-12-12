@@ -20,7 +20,7 @@ button.on{background:#ff6ec7;border-color:#ff6ec7}
 </style></head><body>
 <h1>赛博解压桌面小人</h1>
 <div id="stage">
-  <canvas id="pet" width="420" height="560"></canvas>
+  <img id="pet" alt="桌面小人" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none">
   <img class="layer" id="halo" src="../assets/layers/breathe-halo.png">
   <img class="layer" id="breatheBody" src="../assets/layers/breathe-body.png">
   <img class="layer" id="muyuBody" src="../assets/layers/muyu-body.png">
@@ -34,22 +34,16 @@ button.on{background:#ff6ec7;border-color:#ff6ec7}
   <button data-go="sad">我被套了</button>
   <button data-go="breathe">深呼吸</button>
   <button data-go="muyu">敲木鱼</button>
+  <button id="knockBtn" style="display:none">敲一下</button>
   <button id="pipBtn">置顶悬浮</button>
 </div>
 <div id="info">点她试试 · 连戳会发火 · 长按摸头 · 快速拖拽会发晕 · 30 秒不理她会睡着</div>
 
 <script>
-const META={
- idle:{fw:420,fh:741,cols:8,count:60,loop:true},angry:{fw:420,fh:665,cols:8,count:48,loop:true},
- hype:{fw:420,fh:713,cols:8,count:48,loop:true},sad:{fw:420,fh:763,cols:8,count:60,loop:true},
- sleep:{fw:420,fh:603,cols:8,count:60,loop:true},poke:{fw:420,fh:649,cols:8,count:29,loop:false},
- pat:{fw:420,fh:784,cols:8,count:31,loop:false},dizzy:{fw:420,fh:632,cols:8,count:48,loop:true}};
 const QUOTES=['趋势没走坏，就别自己吓自己。','仓位管理好，心态就稳了。','跌破关键位就认，别扛。','今天也要慢慢来。','功德+1，回本有望。','深呼吸，盘面不会因为你盯着就涨。','卖飞不可怕，套牢才难受。'];
-const stage=document.getElementById('stage'),canvas=document.getElementById('pet'),ctx=canvas.getContext('2d');
+const stage=document.getElementById('stage');
 const bubble=document.getElementById('bubble'),phase=document.getElementById('phase'),info=document.getElementById('info');
 let state='idle',frame=0,lastT=0,mode='sprite',idleTimer=null,returnTimer=null;
-const sheets={};
-for(const n in META){const im=new Image();im.src=`../assets/sprite/${n}.webp`;sheets[n]=im;}
 function say(t){bubble.textContent=t;bubble.classList.add('show');clearTimeout(say._t);say._t=setTimeout(()=>bubble.classList.remove('show'),2600);}
 function sfx(name){try{new Audio(`../assets/extras/sfx/${name}.wav`).play();}catch(e){}}
 function particle(src,x,y,size=64){const p=document.createElement('img');p.className='particle';p.src=src;
@@ -60,13 +54,14 @@ function setLayers(muyu,breathe){
  document.getElementById('mallet').style.display=muyu?'block':'none';
  document.getElementById('halo').style.display=breathe?'block':'none';
  document.getElementById('breatheBody').style.display=breathe?'block':'none';
- canvas.style.display=(muyu||breathe)?'none':'block';
+ document.getElementById('pet').style.display=(muyu||breathe)?'none':'block';
  phase.style.display=breathe?'block':'none';
  document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===state));
+ document.getElementById('knockBtn').style.display=muyu?'inline-block':'none';
 }
 function go(next,returnMs){
  state=next;frame=0;mode=(next==='muyu'||next==='breathe')?next:'sprite';
- setLayers(next==='muyu',next==='breathe');resetIdle();
+ setLayers(next==='muyu',next==='breathe');resetIdle();showState();
  clearTimeout(returnTimer);
  if(returnMs)returnTimer=setTimeout(()=>go('idle'),returnMs);
  if(next==='muyu')info.textContent=`功德 ${localStorage.getItem('gongde')||0} · 点木鱼敲一下`;
@@ -74,19 +69,16 @@ function go(next,returnMs){
 }
 function resetIdle(){clearTimeout(idleTimer);
  if(state==='idle')idleTimer=setTimeout(()=>{go('sleep');sfx('snore');},30000);}
-function draw(now){
- requestAnimationFrame(draw);
- if(mode==='breathe')return breatheTick(now);
- if(mode!=='sprite')return;
- if(now-lastT<1000/12)return;lastT=now;
- const m=META[state],im=sheets[state];
- if(!im.complete||!im.naturalWidth)return;
- ctx.clearRect(0,0,420,560);
- const scale=Math.min(420/m.fw,540/m.fh),w=m.fw*scale,h=m.fh*scale;
- ctx.drawImage(im,(frame%m.cols)*m.fw,Math.floor(frame/m.cols)*m.fh,m.fw,m.fh,(420-w)/2,560-h-8,w,h);
- frame++;
- if(frame>=m.count){if(m.loop)frame=0;else go('idle');}
+const petImg=document.getElementById('pet');
+let onceTimer=null;
+function showState(){
+  if(mode!=='sprite')return;
+  petImg.src=`../assets/animated-webp/${state}.webp`;
+  clearTimeout(onceTimer);
+  if(state==='poke')onceTimer=setTimeout(()=>go('idle'),2420);
+  if(state==='pat')onceTimer=setTimeout(()=>go('idle'),2580);
 }
+function draw(now){requestAnimationFrame(draw);if(mode==='breathe')breatheTick(now);}
 requestAnimationFrame(draw);
 // ---- breathe: body + halo same phase ----
 const halo=document.getElementById('halo'),bBody=document.getElementById('breatheBody');
@@ -147,6 +139,7 @@ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
  if(n==='hype'){sfx('sparkle');say('打鸡血！冲！');}
  if(n==='sad'){sfx('descend');say('被套了…抱抱');}
 });
+document.getElementById('knockBtn').onclick=()=>{const r=stage.getBoundingClientRect();knock(r.width/2,r.height*0.72);};
 document.getElementById('pipBtn').onclick=async()=>{
  if(!('documentPictureInPicture' in window)){say('当前浏览器不支持置顶悬浮窗');return;}
  const pip=await documentPictureInPicture.requestWindow({width:360,height:560});
