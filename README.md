@@ -34,6 +34,7 @@ docs/
   PROMPTS_AND_ASSETS.md   每个素材的生成提示词 + 使用说明
   USAGE.md                v2 交互实现指引（敲木鱼联动 / 呼吸节奏公式）
 demo.html          可实际点击验证的交互 demo（敲木鱼 + 呼吸光环）
+app/index.html     可运行的完整互动版（状态机/敲木鱼/深呼吸/PiP），本地起静态服务器打开
 preview_all.jpg    全部状态透明版预览
 ```
 
