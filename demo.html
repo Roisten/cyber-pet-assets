@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>赛博小人交互素材验证 demo</title>
+<style>
+body{margin:0;background:#14102e;color:#eee;font-family:system-ui,sans-serif;display:flex;gap:24px;flex-wrap:wrap;justify-content:center;padding:24px}
+.card{background:#1e1840;border:1px solid #3a2f7a;border-radius:16px;padding:16px;text-align:center}
+.stage{position:relative;width:360px;height:480px;margin:0 auto;overflow:hidden;user-select:none;-webkit-user-select:none}
+.stage img{position:absolute;pointer-events:none}
+button{background:#3a2f7a;color:#fff;border:0;border-radius:999px;padding:8px 18px;margin:4px;cursor:pointer;font-size:15px}
+button.on{background:#ff6ec7}
+/* muyu */
+#muyuBody{width:92%;left:4%;top:2%}
+#fish{width:52%;left:24%;bottom:3%;transform-origin:50% 85%}
+#mallet{width:19%;left:63%;bottom:9%;transform-origin:50% 92%;transform:rotate(-24deg)}
+.plus{position:absolute;color:#ffd166;font-weight:700;font-size:26px;text-shadow:0 0 12px #ff9f1c;animation:float 0.9s ease-out forwards;pointer-events:none}
+@keyframes float{to{transform:translateY(-90px);opacity:0}}
+/* breathe */
+#halo{width:96%;left:2%;top:13%;transform-origin:50% 50%}
+#breatheBody{width:88%;left:6%;top:4%}
+#phase{font-size:22px;height:30px;color:#7ee7ff}
+</style></head><body>
+
+<div class="card"><h3>敲木鱼：点一次敲一次</h3>
+<div class="stage" id="muyuStage">
+  <img id="muyuBody" src="assets/layers/muyu-body.png">
+  <img id="fish" src="assets/layers/muyu-fish.png">
+  <img id="mallet" src="assets/layers/muyu-mallet.png">
+</div>
+<div>功德 <b id="count">0</b></div>
+<button id="autoBtn">自动敲</button>
+</div>
+
+<div class="card"><h3>调整呼吸：光环随呼吸涨缩</h3>
+<div class="stage">
+  <img id="halo" src="assets/layers/breathe-halo.png">
+  <img id="breatheBody" src="assets/layers/breathe-body.png">
+</div>
+<div id="phase">吸气</div>
+<button data-mode="46" class="mode on">4-6 呼吸</button>
+<button data-mode="478" class="mode">4-7-8 呼吸</button>
+</div>
+
+<script>
+// ---- muyu: one click = one knock ----
+let count=0, auto=null, actx=null;
+const fish=document.getElementById('fish'), mallet=document.getElementById('mallet'),
+      stage=document.getElementById('muyuStage'), countEl=document.getElementById('count');
+function knockSound(){
+  actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+  const t=actx.currentTime, o=actx.createOscillator(), g=actx.createGain();
+  o.frequency.setValueAtTime(420,t); o.frequency.exponentialRampToValueAtTime(180,t+0.12);
+  g.gain.setValueAtTime(0.7,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.18);
+  o.connect(g).connect(actx.destination); o.start(t); o.stop(t+0.2);
+}
+function knock(){
+  count++; countEl.textContent=count; knockSound();
+  mallet.getAnimations().forEach(a=>a.cancel());
+  mallet.animate([{transform:'rotate(-24deg)'},{transform:'rotate(14deg)',offset:0.35},
+                  {transform:'rotate(-24deg)'}],{duration:320,easing:'ease-out'});
+  fish.getAnimations().forEach(a=>a.cancel());
+  fish.animate([{transform:'scale(1,1)',filter:'brightness(1)'},
+                {transform:'scale(1.05,0.93)',filter:'brightness(1.7) drop-shadow(0 0 18px #40e0ff)',offset:0.35},
+                {transform:'scale(1,1)',filter:'brightness(1)'}],{duration:340,easing:'ease-out'});
+  const p=document.createElement('div'); p.className='plus'; p.textContent='功德+1';
+  p.style.left=(38+Math.random()*20)+'%'; p.style.bottom='30%';
+  stage.appendChild(p); setTimeout(()=>p.remove(),900);
+}
+stage.addEventListener('pointerdown',knock);
+document.getElementById('autoBtn').onclick=e=>{
+  if(auto){clearInterval(auto);auto=null;e.target.classList.remove('on');e.target.textContent='自动敲';}
+  else{auto=setInterval(knock,800);e.target.classList.add('on');e.target.textContent='停止';}
+};
+// ---- breathe: halo driven by real breathing rhythm ----
+let mode=[4,0,6]; // inhale, hold, exhale seconds
+const halo=document.getElementById('halo'), body=document.getElementById('breatheBody'),
+      phaseEl=document.getElementById('phase');
+let start=performance.now();
+document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.mode').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+  mode=b.dataset.mode==='478'?[4,7,8]:[4,0,6]; start=performance.now();
+});
+const ease=t=>0.5-0.5*Math.cos(Math.PI*t); // sine ease in-out
+function tick(now){
+  const [inh,hold,exh]=mode, total=(inh+hold+exh)*1000;
+  let t=((now-start)%total)/1000, k, label, remain;
+  if(t<inh){k=ease(t/inh);label='吸气';remain=inh-t;}
+  else if(t<inh+hold){k=1;label='屏息';remain=inh+hold-t;}
+  else{k=1-ease((t-inh-hold)/exh);label='呼气';remain=inh+hold+exh-t;}
+  const scale=0.82+0.38*k;                 // halo 0.82 -> 1.20, clearly visible
+  halo.style.transform=`scale(${scale})`;
+  halo.style.opacity=0.45+0.55*k;
+  halo.style.filter=`brightness(${0.8+0.7*k})`;
+  // body breathes in the same phase: levitates + subtle expansion on inhale
+  body.style.transform=`translateY(${-18*k}px) scale(${1+0.025*k})`;
+  body.style.filter=`brightness(${1+0.08*k})`;
+  phaseEl.textContent=`${label} ${Math.ceil(remain)}`;
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script></body></html>
