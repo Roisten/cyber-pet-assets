@@ -1,0 +1,13 @@
+{
+  "name": "breathe",
+  "sheet": "breathe.webp",
+  "frameWidth": 420,
+  "frameHeight": 496,
+  "cols": 8,
+  "rows": 15,
+  "frameCount": 120,
+  "fps": 12,
+  "loop": true,
+  "anchor": "bottom-center",
+  "note": "10s deep-breathing cycle: 4s inhale halo expands, 6s exhale contracts"
+}

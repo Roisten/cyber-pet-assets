@@ -1,0 +1,13 @@
+{
+  "name": "angry",
+  "sheet": "angry.webp",
+  "frameWidth": 420,
+  "frameHeight": 665,
+  "cols": 8,
+  "rows": 6,
+  "frameCount": 48,
+  "fps": 12,
+  "loop": true,
+  "anchor": "bottom-center",
+  "note": "canvas drawImage(sheet, (i%cols)*fw, floor(i/cols)*fh, fw, fh, x, y, fw, fh)"
+}

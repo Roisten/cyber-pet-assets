@@ -1,0 +1,13 @@
+{
+  "name": "pat",
+  "sheet": "pat.webp",
+  "frameWidth": 420,
+  "frameHeight": 784,
+  "cols": 8,
+  "rows": 4,
+  "frameCount": 31,
+  "fps": 12,
+  "loop": false,
+  "anchor": "bottom-center",
+  "note": "canvas drawImage(sheet, (i%cols)*fw, floor(i/cols)*fh, fw, fh, x, y, fw, fh)"
+}

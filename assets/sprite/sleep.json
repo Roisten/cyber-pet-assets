@@ -1,0 +1,13 @@
+{
+  "name": "sleep",
+  "sheet": "sleep.webp",
+  "frameWidth": 420,
+  "frameHeight": 603,
+  "cols": 8,
+  "rows": 8,
+  "frameCount": 60,
+  "fps": 12,
+  "loop": true,
+  "anchor": "bottom-center",
+  "note": "canvas drawImage(sheet, (i%cols)*fw, floor(i/cols)*fh, fw, fh, x, y, fw, fh)"
+}
