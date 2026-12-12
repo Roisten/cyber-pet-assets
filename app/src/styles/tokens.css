@@ -1,0 +1,36 @@
+:root {
+  /* Deep midnight slate surfaces */
+  --bg-canvas: #0b0f1e;
+  --bg-elevated: #12192f;
+  --bg-glass: rgba(18, 25, 47, 0.72);
+  --bg-glass-strong: rgba(20, 28, 54, 0.88);
+  --bg-pill: rgba(255, 255, 255, 0.06);
+  --bg-pill-hover: rgba(255, 255, 255, 0.11);
+
+  /* Crisp typography & neutral borders */
+  --text-primary: #eff3ff;
+  --text-secondary: #a8b4d4;
+  --text-muted: #707d9f;
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-medium: rgba(255, 255, 255, 0.16);
+
+  /* Accent palette: cyber cyan & warm amber/rose accents */
+  --accent-cyan: #5ce1e6;
+  --accent-amber: #f5c451;
+  --accent-rose: #ff7a9e;
+  --accent-blue: #6aa9ff;
+
+  /* Dynamic ambient glow per state */
+  --stage-aura: 64, 214, 255;
+
+  /* Radii & typography */
+  --radius-stage: 24px;
+  --radius-card: 18px;
+  --radius-pill: 999px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+
+  /* Shadows */
+  --shadow-stage: 0 24px 60px rgba(3, 6, 18, 0.65);
+  --shadow-floating: 0 18px 44px rgba(2, 5, 16, 0.75);
+}

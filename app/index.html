@@ -1,151 +1,23 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>赛博解压桌面小人</title>
-<style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(1000px 700px at 50% 20%,#2a1e5e,#14102e 70%);color:#eee;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:20px}
-h1{font-size:20px;margin:4px 0 12px;letter-spacing:2px}
-#stage{position:relative;width:min(92vw,420px);height:min(122vw,560px);border:1px solid #4a3a9a;border-radius:20px;background:rgba(20,16,46,.55);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;cursor:pointer}
-#pet{position:absolute;inset:0;width:100%;height:100%}
-.layer{position:absolute;pointer-events:none;display:none}
-#bubble{position:absolute;top:14px;left:50%;transform:translateX(-50%) scale(.9);background:#fff;color:#33265e;padding:8px 14px;border-radius:16px;font-size:15px;opacity:0;transition:.25s;max-width:86%;text-align:center;z-index:5}
-#bubble.show{opacity:1;transform:translateX(-50%) scale(1)}
-#phase{position:absolute;top:14px;left:50%;transform:translateX(-50%);font-size:20px;color:#7ee7ff;display:none;z-index:5;text-shadow:0 0 12px #40e0ff}
-.particle{position:absolute;pointer-events:none;z-index:6;animation:floatUp .95s ease-out forwards}
-@keyframes floatUp{to{transform:translateY(-110px) scale(1.15);opacity:0}}
-.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px;max-width:560px}
-button{background:#3a2f7a;color:#fff;border:1px solid #5a4ab0;border-radius:999px;padding:9px 18px;cursor:pointer;font-size:15px}
-button.on{background:#ff6ec7;border-color:#ff6ec7}
-#info{margin-top:10px;color:#bdb3ff;font-size:14px}
-</style></head><body>
-<h1>赛博解压桌面小人</h1>
-<div id="stage">
-  <img id="pet" alt="桌面小人" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none">
-  <img class="layer" id="halo" src="../assets/layers/breathe-halo.png">
-  <img class="layer" id="breatheBody" src="../assets/layers/breathe-body.png">
-  <img class="layer" id="muyuBody" src="../assets/layers/muyu-body.png">
-  <img class="layer" id="fish" src="../assets/layers/muyu-fish.png">
-  <img class="layer" id="mallet" src="../assets/layers/muyu-mallet.png">
-  <div id="bubble"></div><div id="phase"></div>
-</div>
-<div class="bar">
-  <button data-go="idle">待机</button>
-  <button data-go="hype">打鸡血</button>
-  <button data-go="sad">我被套了</button>
-  <button data-go="breathe">深呼吸</button>
-  <button data-go="muyu">敲木鱼</button>
-  <button id="knockBtn" style="display:none">敲一下</button>
-  <button id="pipBtn">置顶悬浮</button>
-</div>
-<div id="info">点她试试 · 连戳会发火 · 长按摸头 · 快速拖拽会发晕 · 30 秒不理她会睡着</div>
-
-<script>
-const QUOTES=['趋势没走坏，就别自己吓自己。','仓位管理好，心态就稳了。','跌破关键位就认，别扛。','今天也要慢慢来。','功德+1，回本有望。','深呼吸，盘面不会因为你盯着就涨。','卖飞不可怕，套牢才难受。'];
-const stage=document.getElementById('stage');
-const bubble=document.getElementById('bubble'),phase=document.getElementById('phase'),info=document.getElementById('info');
-let state='idle',frame=0,lastT=0,mode='sprite',idleTimer=null,returnTimer=null;
-function say(t){bubble.textContent=t;bubble.classList.add('show');clearTimeout(say._t);say._t=setTimeout(()=>bubble.classList.remove('show'),2600);}
-function sfx(name){try{new Audio(`../assets/extras/sfx/${name}.wav`).play();}catch(e){}}
-function particle(src,x,y,size=64){const p=document.createElement('img');p.className='particle';p.src=src;
- p.style.cssText=`left:${x-size/2}px;top:${y-size/2}px;width:${size}px`;stage.appendChild(p);setTimeout(()=>p.remove(),960);}
-function setLayers(muyu,breathe){
- document.getElementById('muyuBody').style.display=muyu?'block':'none';
- document.getElementById('fish').style.display=muyu?'block':'none';
- document.getElementById('mallet').style.display=muyu?'block':'none';
- document.getElementById('halo').style.display=breathe?'block':'none';
- document.getElementById('breatheBody').style.display=breathe?'block':'none';
- document.getElementById('pet').style.display=(muyu||breathe)?'none':'block';
- phase.style.display=breathe?'block':'none';
- document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===state));
- document.getElementById('knockBtn').style.display=muyu?'inline-block':'none';
-}
-function go(next,returnMs){
- state=next;frame=0;mode=(next==='muyu'||next==='breathe')?next:'sprite';
- setLayers(next==='muyu',next==='breathe');resetIdle();showState();
- clearTimeout(returnTimer);
- if(returnMs)returnTimer=setTimeout(()=>go('idle'),returnMs);
- if(next==='muyu')info.textContent=`功德 ${localStorage.getItem('gongde')||0} · 点木鱼敲一下`;
- if(next==='breathe'){breatheStart=performance.now();info.textContent='4 秒吸气 · 6 秒呼气，跟着光环呼吸';}
-}
-function resetIdle(){clearTimeout(idleTimer);
- if(state==='idle')idleTimer=setTimeout(()=>{go('sleep');sfx('snore');},30000);}
-const petImg=document.getElementById('pet');
-let onceTimer=null;
-function showState(){
-  if(mode!=='sprite')return;
-  petImg.src=`../assets/animated-webp/${state}.webp`;
-  clearTimeout(onceTimer);
-  if(state==='poke')onceTimer=setTimeout(()=>go('idle'),2420);
-  if(state==='pat')onceTimer=setTimeout(()=>go('idle'),2580);
-}
-function draw(now){requestAnimationFrame(draw);if(mode==='breathe')breatheTick(now);}
-requestAnimationFrame(draw);
-// ---- breathe: body + halo same phase ----
-const halo=document.getElementById('halo'),bBody=document.getElementById('breatheBody');
-halo.style.cssText+='width:96%;left:2%;top:15%';bBody.style.cssText+='width:88%;left:6%;top:6%';
-let breatheStart=performance.now();
-const ease=t=>0.5-0.5*Math.cos(Math.PI*t);
-function breatheTick(now){
- const inh=4,exh=6,total=(inh+exh)*1000;let t=((now-breatheStart)%total)/1000,k,label,remain;
- if(t<inh){k=ease(t/inh);label='吸气';remain=inh-t;}else{k=1-ease((t-inh)/exh);label='呼气';remain=inh+exh-t;}
- halo.style.transform=`scale(${0.82+0.38*k})`;halo.style.opacity=0.45+0.55*k;
- halo.style.filter=`brightness(${0.8+0.7*k})`;
- bBody.style.transform=`translateY(${-18*k}px) scale(${1+0.025*k})`;
- phase.textContent=`${label} ${Math.ceil(remain)}`;
-}
-// ---- muyu: one click = one knock ----
-const fish=document.getElementById('fish'),mallet=document.getElementById('mallet'),mBody=document.getElementById('muyuBody');
-mBody.style.cssText+='width:92%;left:4%;top:2%';
-fish.style.cssText+='width:52%;left:24%;bottom:3%;transform-origin:50% 85%';
-mallet.style.cssText+='width:19%;left:63%;bottom:9%;transform-origin:50% 92%;transform:rotate(-24deg)';
-function knock(x,y){
- let c=+(localStorage.getItem('gongde')||0)+1;localStorage.setItem('gongde',c);
- info.textContent=`功德 ${c} · 点木鱼敲一下`;sfx('muyu-knock');
- mallet.getAnimations().forEach(a=>a.cancel());
- mallet.animate([{transform:'rotate(-24deg)'},{transform:'rotate(14deg)',offset:.35},{transform:'rotate(-24deg)'}],{duration:320,easing:'ease-out'});
- fish.getAnimations().forEach(a=>a.cancel());
- fish.animate([{transform:'scale(1,1)',filter:'brightness(1)'},
-  {transform:'scale(1.05,.93)',filter:'brightness(1.7) drop-shadow(0 0 18px #40e0ff)',offset:.35},
-  {transform:'scale(1,1)',filter:'brightness(1)'}],{duration:340,easing:'ease-out'});
- particle('../assets/extras/sprites/gongde.png',x,y-40,110);
-}
-// ---- interaction ----
-let taps=[],downAt=0,downX=0,downY=0,moved=0,longTimer=null;
-stage.addEventListener('pointerdown',e=>{
- const r=stage.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
- downAt=Date.now();downX=x;downY=y;moved=0;resetIdle();
- if(mode==='muyu')return knock(x,y);
- if(mode==='breathe')return;
- if(state==='sleep'){go('poke');say('嗯…我醒啦');return;}
- longTimer=setTimeout(()=>{go('pat');sfx('pop');particle('../assets/extras/sprites/heart.png',x,y,80);say('嘿嘿，舒服~');},550);
-});
-stage.addEventListener('pointermove',e=>{
- if(!downAt)return;const r=stage.getBoundingClientRect();
- moved+=Math.abs(e.clientX-r.left-downX)+Math.abs(e.clientY-r.top-downY);
- if(moved>260&&mode==='sprite'&&state!=='dizzy'){clearTimeout(longTimer);go('dizzy',2600);say('晕晕的…');}
-});
-stage.addEventListener('pointerup',e=>{
- clearTimeout(longTimer);const dt=Date.now()-downAt;downAt=0;
- if(mode!=='sprite'||dt>500||moved>60)return;
- const now=Date.now();taps=taps.filter(t=>now-t<3000);taps.push(now);
- const r=stage.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
- if(taps.length>=5){taps=[];go('angry',4000);particle('../assets/extras/sprites/anger.png',x,y-60,90);say('别戳啦！看盘去！');return;}
- if(state==='idle'||state==='hype'||state==='sad'){const back=state;go('poke');sfx('boing');
-  say(QUOTES[Math.floor(Math.random()*QUOTES.length)]);
-  if(back!=='idle')returnTimer=setTimeout(()=>go(back),2600);}
-});
-document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
- const n=b.dataset.go;go(n);
- if(n==='hype'){sfx('sparkle');say('打鸡血！冲！');}
- if(n==='sad'){sfx('descend');say('被套了…抱抱');}
-});
-document.getElementById('knockBtn').onclick=()=>{const r=stage.getBoundingClientRect();knock(r.width/2,r.height*0.72);};
-document.getElementById('pipBtn').onclick=async()=>{
- if(!('documentPictureInPicture' in window)){say('当前浏览器不支持置顶悬浮窗');return;}
- const pip=await documentPictureInPicture.requestWindow({width:360,height:560});
- pip.document.body.style.cssText='margin:0;background:#14102e;display:flex;justify-content:center';
- pip.document.body.appendChild(stage);
- pip.addEventListener('pagehide',()=>document.body.insertBefore(stage,document.querySelector('.bar')));
-};
-go('idle');
-</script></body></html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="赛博解压桌面小人：面向股民的透明桌面陪伴、电子敲木鱼积功德、同相位深呼吸与置顶悬浮窗。"
+    />
+    <meta name="theme-color" content="#0c1020" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="赛博小人" />
+    <link rel="icon" type="image/png" href="/icons/favicon.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>赛博解压桌面小人</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

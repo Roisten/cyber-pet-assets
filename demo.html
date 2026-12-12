@@ -11,7 +11,7 @@ button.on{background:#ff6ec7}
 /* muyu */
 #muyuBody{width:92%;left:4%;top:2%}
 #fish{width:52%;left:24%;bottom:3%;transform-origin:50% 85%}
-#mallet{width:19%;left:63%;bottom:9%;transform-origin:50% 92%;transform:rotate(-24deg)}
+#mallet{width:19%;left:66%;bottom:7%;transform-origin:20% 88%;transform:rotate(12deg)}
 .plus{position:absolute;color:#ffd166;font-weight:700;font-size:26px;text-shadow:0 0 12px #ff9f1c;animation:float 0.9s ease-out forwards;pointer-events:none}
 @keyframes float{to{transform:translateY(-90px);opacity:0}}
 /* breathe */
@@ -55,8 +55,8 @@ function knockSound(){
 function knock(){
   count++; countEl.textContent=count; knockSound();
   mallet.getAnimations().forEach(a=>a.cancel());
-  mallet.animate([{transform:'rotate(-24deg)'},{transform:'rotate(14deg)',offset:0.35},
-                  {transform:'rotate(-24deg)'}],{duration:320,easing:'ease-out'});
+  mallet.animate([{transform:'rotate(12deg)'},{transform:'rotate(-42deg)',offset:0.28},
+                  {transform:'rotate(12deg)'}],{duration:280,easing:'cubic-bezier(0.22,0.85,0.35,1)'});
   fish.getAnimations().forEach(a=>a.cancel());
   fish.animate([{transform:'scale(1,1)',filter:'brightness(1)'},
                 {transform:'scale(1.05,0.93)',filter:'brightness(1.7) drop-shadow(0 0 18px #40e0ff)',offset:0.35},

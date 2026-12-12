@@ -1,0 +1,26 @@
+{
+  "name": "赛博解压桌面小人",
+  "short_name": "赛博小人",
+  "description": "面向股民的赛博解压桌面小人：透明互动角色、敲木鱼积功德、同相位深呼吸、置顶悬浮窗。",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0c1020",
+  "theme_color": "#0c1020",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

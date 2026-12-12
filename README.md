@@ -23,20 +23,46 @@
 
 ```
 assets/
-  animated-webp/   透明动图 WebP（<img> 直接用，12fps，540×720）
+  animated-webp/   透明动图 WebP（<img> 或 ImageDecoder 直接用，12fps，540×720）
   sprite/          序列帧精灵图（透明 WebP）+ 同名 JSON 帧数据（canvas 逐帧控制）
   layers/          分层素材：敲木鱼三层 + 呼吸两层（程序驱动交互）
   breathe-new/     呼吸视频版（透明 WebM / 动图 WebP / 白底 MP4）
   extras/
     sprites/       粒子贴图 13 张（星星/爱心/青筋/功德+1/回本+1/涨停!/被套了…）
     sfx/           合成音效 6 个（敲木鱼/pop/boing/sparkle/descend/snore）
+app/               正式版 Vite + Vue 3 + TypeScript + PWA 互动应用
+  src/
+    components/    PetStage / PetSpriteCanvas / MuyuStage / BreatheStage / ControlDock 等
+    composables/   usePetStateMachine / useMuyu / useParticles / usePiP / useVisibility
+    services/      audioEngine (Web Audio) / frameDecoder (ImageDecoder + Blob 降级)
+    data/          petStates.ts（状态配置）/ quotes.ts（气泡语录与原声配置表）
+    utils/         breatheMath.ts（深呼吸同相位公式）/ assets.ts
 docs/
   PROMPTS_AND_ASSETS.md   每个素材的生成提示词 + 使用说明
   USAGE.md                v2 交互实现指引（敲木鱼联动 / 呼吸节奏公式）
-demo.html          可实际点击验证的交互 demo（敲木鱼 + 呼吸光环）
-app/index.html     可运行的完整互动版（状态机/敲木鱼/深呼吸/PiP），本地起静态服务器打开
+demo.html          独立轻量交互验证 demo（敲木鱼 + 呼吸光环）
 preview_all.jpg    全部状态透明版预览
 ```
+
+## 快速启动与开发（Vite + Vue 3 + TypeScript）
+
+在仓库根目录执行：
+
+```bash
+npm install          # 安装工作区依赖
+npm run dev          # 启动本地开发服务器（默认 http://localhost:5173）
+npm run typecheck    # TypeScript + vue-tsc 严格类型检查
+npm run test         # 运行 Vitest 单元测试
+npm run build        # 构建自包含生产包到 app/dist/（含 PWA 与所需静态素材）
+npm run preview      # 预览生产构建产物
+```
+
+### 核心工程亮点
+
+1. **双层自适应渲染引擎**：支持 WebCodecs `ImageDecoder` 的浏览器直接在 `540×720` `<canvas>` 上逐帧解码播放并实现 260ms 平滑交叉淡化，绕过单张精灵图超大纹理（20–25MP）限制且全状态零跳位；不支持的浏览器自动降级为内存 Blob 双 `<img>` 缓冲，每次一次性动作刷新 ObjectURL 确保从第 0 帧完整播放。
+2. **敲木鱼精确联动**：修正 `muyu-mallet.png` 挥击支点（`transform-origin: 20% 88%`）与逆时针向木鱼挥敲轨迹（`12deg → -42deg → 12deg`），点击、空格键与自动敲击严格 1:1 计数持久化（`cyber-pet:gongde`，兼容迁移旧版 `gongde` 键）。
+3. **同相位深呼吸**：单一 `rAF` 时钟驱动光环缩放/亮度与人物悬浮，支持 `4-6` 与 `4-7-8` 实时切换、暂停续接及页面隐藏自动冻结。
+4. **桌面置顶 & 移动 PWA**：桌面端支持 Document Picture-in-Picture 置顶小窗，不支持的浏览器自动降级为右下角可拖拽迷你浮窗；生产构建内置 `manifest.webmanifest` 与 `sw.js` 离线缓存。
 
 ## 两种接入方式
 
@@ -81,5 +107,6 @@ preview_all.jpg    全部状态透明版预览
 
 ## 说明
 
-- 音效为合成占位，原声到位后同名替换即可。
+- 语录配置表位于 `app/src/data/quotes.ts`，每条语录预留 `audio?: string` 字段，填入老师原声路径后即可在气泡弹出时单通道自动播放。
+- 基础音效为合成占位，原声到位后同名替换 `assets/extras/sfx/*.wav` 即可。
 - 呼吸另有视频版在 `assets/breathe-new/`，与分层程序驱动版二选一或混用。
